@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-set -euo pipefail
+
 
 ACCESS_LOG="${1:-/var/log/nginx/access.log}"
 [[ -r "$ACCESS_LOG" ]] || { echo "Ошибка: лог не найден: $ACCESS_LOG" >&2; exit 1; }

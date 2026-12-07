@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-set -euo pipefail
+
 
 DISK_THRESHOLD="${1:-85}"
 

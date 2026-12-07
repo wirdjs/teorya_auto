@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-set -euo pipefail
+
 
 PASSWD_FILE="${1:-/etc/passwd}"
 SHADOW_FILE="${2:-/etc/shadow}"

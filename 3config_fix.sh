@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-set -euo pipefail
+
 
 CONF_FILE="${1:?Укажите путь к файлу конфигурации}"
 BACKUP_FILE="${CONF_FILE}.bak.$(date '+%Y%m%d_%H%M%S')"

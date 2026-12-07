@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-set -euo pipefail
+
 
 LOG_FILE="${1:-/var/log/auth.log}"
 THRESHOLD="${2:-5}"
