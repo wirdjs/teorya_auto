@@ -1,27 +1,19 @@
 #!/usr/bin/env bash
 
 
-PASSWD_FILE="${1:-/etc/passwd}"
-SHADOW_FILE="${2:-/etc/shadow}"
+ACCESS_LOG="${1:-/var/log/nginx/access.log}"
+[[ -r "$ACCESS_LOG" ]] || { echo "Ошибка: лог не найден: $ACCESS_LOG" >&2; exit 1; }
 
-echo "=== Аудит учётных записей ($PASSWD_FILE) ==="
-while IFS=':' read -r user _ uid _ _ _ shell; do
-  if [[ "$uid" == "0" && "$user" != "root" ]]; then
-    echo "[ALERT] Не-root пользователь с UID 0: $user" >&2
-  fi
+ATTACK_REGEX='(\.\./|%2e%2e|union([[:space:]]|%20)+select|<script|%3cscript|/etc/passwd|sleep\([0-9]+\))'
 
-  if [[ "$uid" =~ ^[1-9][0-9]{3,}$ && "$shell" =~ /(bash|zsh|sh|fish)$ ]]; then
-    if [[ ! "$user" =~ ^[a-z_][a-z0-9_-]{2,31}$ ]]; then
-      echo "[WARN]  Нестандартное имя: $user (UID=$uid)" >&2
-    else
-      echo "[OK]    Активный пользователь: $user (UID=$uid, shell=$shell)"
-    fi
-  fi
-done < "$PASSWD_FILE"
+echo "=== Подозрительные запросы (SQLi / XSS / Traversal) ==="
+grep -Ei "$ATTACK_REGEX" "$ACCESS_LOG" \
+  | sed -En 's/^([0-9]+\.[0-9]+\.[0-9]+\.[0-9]+).*"(GET|POST|PUT|DELETE) ([^ ]+) HTTP\/[0-9.]+" ([0-9]{3}).*/\1 \2 \4 \3/p' \
+  | awk '{ip[$1]++; print "  " $0} END {
+      print "\n--- Топ атакующих IP ---"
+      for (k in ip) printf "  %-16s %d запросов\n", k, ip[k]
+    }'
 
-echo -e "\n=== Проверка пустых паролей ($SHADOW_FILE) ==="
-if [[ -r "$SHADOW_FILE" ]]; then
-  awk -F':' '$2 ~ /^$/ {print "[ALERT] Пустой пароль у пользователя: " $1}' "$SHADOW_FILE"
-else
-  echo "Нет прав на чтение $SHADOW_FILE (запустите с sudo)." >&2
-fi
+echo -e "\n=== Топ-5 IP по ошибкам 4xx/5xx ==="
+awk '$9 ~ /^[45][0-9]{2}$/ {cnt[$1]++} END {for (i in cnt) print cnt[i], i}' "$ACCESS_LOG" \
+  | sort -rn | head -n 5 | awk '{printf "  %-16s %d ошибок\n", $2, $1}'
